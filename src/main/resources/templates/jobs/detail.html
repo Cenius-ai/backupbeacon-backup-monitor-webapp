@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${pageTitle})}">
+    <title th:text="${pageTitle}">Job detail · Backupbeacon</title>
+</head>
+<body>
+<header th:replace="~{layout :: topbar('jobs')}"></header>
+
+<div class="subbar">
+    <div class="subbar-inner">
+        <a class="subbar-back" href="/jobs"><span aria-hidden="true">←</span> Jobs</a>
+        <span class="subbar-sep" aria-hidden="true">/</span>
+        <span class="subbar-value mono" th:text="${job.name}">nightly-photos</span>
+        <span class="chip" th:classappend="${job.healthClass}" th:text="${job.healthLabel}">Healthy</span>
+        <span class="subbar-spacer"></span>
+        <a class="btn btn-ghost btn-sm" th:href="@{/jobs/{id}/edit(id=${job.id})}">Edit job</a>
+        <form method="post" th:action="@{/jobs/{id}/delete(id=${job.id})}" class="inline-form"
+              th:attr="data-confirm=|Delete ${job.name} and its ${job.runCount} recorded runs? This cannot be undone.|">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" value="">
+            <button type="submit" class="btn btn-danger-ghost btn-sm">Delete job</button>
+        </form>
+    </div>
+</div>
+
+<main class="canvas" id="main">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${job.name}">nightly-photos</h1>
+            <p class="page-sub mono" th:text="${job.repository}">/srv/restic/photos</p>
+        </div>
+    </div>
+
+    <section class="token-banner" th:if="${job.pendingToken}" aria-labelledby="token-banner-heading">
+        <p class="micro-label">New API token — shown once</p>
+        <h2 id="token-banner-heading">Copy this token now</h2>
+        <p class="token-value mono" id="api-token-value" th:text="${job.pendingToken}">bb_token</p>
+        <button type="button" class="btn btn-sm" data-copy-target="api-token-value">Copy token</button>
+        <p class="field-hint">Backupbeacon stores only a SHA-256 digest. If you lose the token, rotate it below.</p>
+        <pre class="code-block" th:text="${job.curlExample}">curl ...</pre>
+    </section>
+
+    <section class="summary-grid" aria-label="Job summary">
+        <article class="summary-cell">
+            <p class="micro-label">Last run</p>
+            <p class="summary-value">
+                <span class="badge" th:classappend="${job.lastStatusClass}" th:text="${job.lastStatusLabel}">Success</span>
+                <span class="summary-ago" th:text="${job.lastRunAgo}">4h ago</span>
+            </p>
+            <p class="stat-foot" th:text="${job.lastRunAtLabel}">14 May 2026, 03:12 UTC</p>
+        </article>
+        <article class="summary-cell">
+            <p class="micro-label">Last success</p>
+            <p class="summary-value mono" th:text="${job.lastSuccessAgo}">4h</p>
+            <p class="stat-foot" th:text="|stale after ${job.staleThresholdLabel}|">stale after 26 hours</p>
+        </article>
+        <article class="summary-cell">
+            <p class="micro-label">Last size</p>
+            <p class="summary-value mono" th:text="${job.lastSizeLabel}">41.2 GB</p>
+            <p class="stat-foot" th:text="|took ${job.lastDurationLabel}|">took 6m 52s</p>
+        </article>
+        <article class="summary-cell">
+            <p class="micro-label">Recorded runs</p>
+            <p class="summary-value mono" th:text="${job.runCount}">8</p>
+            <p class="stat-foot" th:text="|job updated ${job.updatedAtLabel}|">updated</p>
+        </article>
+    </section>
+
+    <section class="panel" aria-labelledby="retention-heading">
+        <div class="panel-head">
+            <h2 id="retention-heading">Retention</h2>
+            <span class="panel-note">policy versus what the repository actually holds</span>
+        </div>
+        <ul class="retention-grid">
+            <li>
+                <span class="micro-label">Keep last</span>
+                <span class="retention-value mono" th:text="${job.keepLast}">7</span>
+            </li>
+            <li>
+                <span class="micro-label">Keep daily</span>
+                <span class="retention-value mono" th:text="${job.keepDaily}">14</span>
+            </li>
+            <li>
+                <span class="micro-label">Keep weekly</span>
+                <span class="retention-value mono" th:text="${job.keepWeekly}">8</span>
+            </li>
+            <li>
+                <span class="micro-label">Keep monthly</span>
+                <span class="retention-value mono" th:text="${job.keepMonthly}">12</span>
+            </li>
+            <li class="retention-snapshots">
+                <span class="micro-label">Snapshots stored</span>
+                <span class="retention-value mono" th:text="${job.snapshotLabel}">6 snapshots</span>
+            </li>
+        </ul>
+        <p class="alert alert-warn" th:if="${job.overRetention}" role="status">
+            <span class="glyph" aria-hidden="true">→</span>
+            <span th:text="${job.overRetentionMessage}">Over retention.</span>
+        </p>
+        <p class="notes-line" th:if="${job.notes}">
+            <span class="micro-label">Notes</span>
+            <span th:text="${job.notes}">Family photos.</span>
+        </p>
+    </section>
+
+    <section class="panel" aria-labelledby="history-heading">
+        <div class="panel-head">
+            <h2 id="history-heading">Run history</h2>
+            <span class="panel-note" th:text="|${job.runCount} runs, newest first|">8 runs, newest first</span>
+        </div>
+
+        <div class="empty-inline" th:unless="${job.hasRuns}">
+            <p><strong>No runs recorded yet.</strong> Record one below, or POST to the ingest endpoint with this
+                job's token:</p>
+            <pre class="code-block" th:text="${job.curlExample}">curl ...</pre>
+        </div>
+
+        <div class="table-wrap" th:if="${job.hasRuns}">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th scope="col">Started</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="num">Duration</th>
+                    <th scope="col" class="num">Size</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Message</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="run : ${job.runs}">
+                    <td data-label="Started">
+                        <span class="mono" th:text="${run.startedAtLabel}">14 May 2026, 03:12 UTC</span>
+                        <span class="row-meta" th:text="${run.startedAgo}">4h ago</span>
+                    </td>
+                    <td data-label="Status">
+                        <span class="badge" th:classappend="${run.statusClass}" th:text="${run.statusLabel}">Success</span>
+                    </td>
+                    <td data-label="Duration" class="num mono" th:text="${run.durationLabel}">6m 52s</td>
+                    <td data-label="Size" class="num mono" th:text="${run.sizeLabel}">41.2 GB</td>
+                    <td data-label="Source" class="cell-source" th:text="${run.sourceLabel}">Ingest API</td>
+                    <td data-label="Message" class="cell-message" th:text="${run.hasMessage} ? ${run.message} : '—'">12 new snapshots</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="record-heading">
+        <div class="panel-head">
+            <h2 id="record-heading">Record a run</h2>
+            <span class="panel-note">for runs your script did not push to the API</span>
+        </div>
+
+        <p class="alert alert-error" th:if="${hasRunErrors}" role="alert">
+            Nothing was saved — check the highlighted fields below.
+        </p>
+
+        <form method="post" th:action="@{/jobs/{id}/runs(id=${job.id})}" class="form form-run" novalidate>
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" value="">
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="status">Status *</label>
+                    <select id="status" name="status" required th:attr="aria-invalid=${errorStatus} ? 'true' : null">
+                        <option value="SUCCESS" th:selected="${runForm.status == 'SUCCESS'}">Success</option>
+                        <option value="FAILED" th:selected="${runForm.status == 'FAILED'}">Failed</option>
+                    </select>
+                    <p class="field-error" th:if="${errorStatus}" th:text="${errorStatus}">Choose a status</p>
+                </div>
+
+                <div class="field">
+                    <label for="startedAt">Started at (UTC) *</label>
+                    <input id="startedAt" name="startedAt" type="datetime-local" required
+                           th:value="${runForm.startedAt}"
+                           th:attr="aria-invalid=${errorStartedAt} ? 'true' : null">
+                    <p class="field-error" th:if="${errorStartedAt}" th:text="${errorStartedAt}">Start time is required</p>
+                </div>
+
+                <div class="field">
+                    <label for="durationSeconds">Duration (seconds)</label>
+                    <input id="durationSeconds" name="durationSeconds" type="number" min="0" step="1"
+                           inputmode="numeric" th:value="${runForm.durationSeconds}" placeholder="412"
+                           th:attr="aria-invalid=${errorDuration} ? 'true' : null">
+                    <p class="field-error" th:if="${errorDuration}" th:text="${errorDuration}">Must be 0 or more</p>
+                </div>
+
+                <div class="field">
+                    <label for="sizeMb">Size (MB)</label>
+                    <input id="sizeMb" name="sizeMb" type="number" min="0" step="0.1" inputmode="decimal"
+                           th:value="${runForm.sizeMb}" placeholder="700"
+                           th:attr="aria-invalid=${errorSize} ? 'true' : null">
+                    <p class="field-error" th:if="${errorSize}" th:text="${errorSize}">Must be 0 or more</p>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="message">Message</label>
+                <input id="message" name="message" type="text" maxlength="500" th:value="${runForm.message}"
+                       placeholder="Fatal: unable to open repository" th:attr="aria-invalid=${errorMessage} ? 'true' : null">
+                <p class="field-hint">Optional — the stderr tail or a short note about the run.</p>
+                <p class="field-error" th:if="${errorMessage}" th:text="${errorMessage}">Message is too long</p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Record run</button>
+                <span class="form-note">Runs are append-only — history is never rewritten.</span>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel" aria-labelledby="ingest-heading">
+        <div class="panel-head">
+            <h2 id="ingest-heading">Ingest API</h2>
+            <span class="panel-note">push results from your wrapper script</span>
+        </div>
+        <p class="page-sub">Add these two lines to the end of your restic or Borg script. The token only unlocks
+            this job's history.</p>
+        <pre class="code-block" th:text="${job.curlExample}">curl ...</pre>
+        <div class="token-meta">
+            <span class="muted">Token issued <span th:text="${job.tokenCreatedLabel}">21 days ago</span></span>
+            <form method="post" th:action="@{/jobs/{id}/token/rotate(id=${job.id})}" class="inline-form"
+                  data-confirm="Rotate the API token? The current token stops working immediately.">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}" value="">
+                <button type="submit" class="btn btn-ghost btn-sm">Rotate token</button>
+            </form>
+        </div>
+        <p class="field-hint mono" th:text="|POST ${job.ingestUrl}|">POST /api/ingest/nightly-photos</p>
+    </section>
+</main>
+
+<footer th:replace="~{layout :: footer}"></footer>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

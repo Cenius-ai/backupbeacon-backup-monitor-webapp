@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Session check failed · Backupbeacon')}">
+    <title>Session check failed · Backupbeacon</title>
+</head>
+<body class="login-body">
+<main class="login-shell" id="main">
+    <section class="login-card">
+        <div class="login-brand">
+            <h1 class="login-title">Session check failed</h1>
+            <p class="login-sub">That form submission could not be verified — it may have come from another
+                site, or your session may have expired.</p>
+        </div>
+        <p class="glyph-list-empty">
+            <span class="glyph" aria-hidden="true">→</span>
+            Sign in again and re-submit. Nothing was saved.
+        </p>
+        <a class="btn btn-primary btn-block" href="/login">Sign in</a>
+        <p class="login-foot"><a href="/">Back to the dashboard</a></p>
+    </section>
+</main>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

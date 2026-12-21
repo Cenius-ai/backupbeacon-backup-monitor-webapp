@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${pageTitle}">Backupbeacon</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+
+<header th:fragment="topbar(active)" class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" href="/">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3l7.5 4.3v9.4L12 21 4.5 16.7V7.3z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8.4 12.4l2.4 2.4 4.8-4.9" fill="none" stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">Backupbeacon</span>
+            <span class="brand-meta">backup monitor</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="nav-link" th:href="@{/}" th:classappend="${active == 'dashboard'} ? 'is-active'"
+               th:attr="aria-current=${active == 'dashboard'} ? 'page' : null">Dashboard</a>
+            <a class="nav-link" th:href="@{/jobs}" th:classappend="${active == 'jobs'} ? 'is-active'"
+               th:attr="aria-current=${active == 'jobs'} ? 'page' : null">Jobs</a>
+            <a class="btn btn-primary btn-sm" href="/jobs/new">New job</a>
+        </nav>
+        <div class="topbar-user">
+            <span class="user-email" th:text="${adminEmail}">cenius@cenius.ai</span>
+            <form method="post" action="/logout" class="inline-form">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}" value="">
+                <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<footer th:fragment="footer" class="footer">
+    <span>Backupbeacon · self-hosted backup health for restic and Borg</span>
+    <span class="footer-meta">Ingest API: <code>POST /api/ingest/{slug}</code> · <code>X-Api-Token</code></span>
+</footer>
+
+<div th:fragment="scripts" class="scripts">
+    <script src="/static/js/app.js" defer></script>
+</div>
+
+</body>
+</html>

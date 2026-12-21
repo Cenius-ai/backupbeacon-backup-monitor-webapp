@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Sign in · Backupbeacon')}">
+    <title>Sign in · Backupbeacon</title>
+</head>
+<body class="login-body">
+
+<main class="login-shell">
+    <section class="login-card" aria-labelledby="login-heading">
+        <div class="login-brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3l7.5 4.3v9.4L12 21 4.5 16.7V7.3z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8.4 12.4l2.4 2.4 4.8-4.9" fill="none" stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h1 class="login-title" id="login-heading">Backupbeacon</h1>
+            <p class="login-sub">Backup health for your restic and Borg repositories.</p>
+        </div>
+
+        <p class="alert alert-error" th:if="${error}" th:text="${error}" role="alert">Invalid username or password</p>
+
+        <form method="post" action="/login" class="form login-form" novalidate>
+            <input type="hidden" name="next" th:value="${next}" value="">
+            <div class="field">
+                <label for="email">Email or username</label>
+                <input id="email" name="email" type="text" autocomplete="username" autocapitalize="none"
+                       spellcheck="false" required th:value="${identifier}" placeholder="cenius@cenius.ai">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-wrap">
+                    <input id="password" name="password" type="password" autocomplete="current-password" required
+                           placeholder="••••••">
+                    <button type="button" class="password-toggle" data-toggle-password="password"
+                            aria-label="Show password">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+
+        <p class="demo-hint" th:if="${demoEnabled}">
+            <span class="glyph" aria-hidden="true">→</span>
+            Demo: <code th:text="${demoEmail}">cenius@cenius.ai</code> / <code th:text="${demoPassword}">cenius</code>
+            <button type="button" class="link-button" data-fill-demo="true"
+                    th:attr="data-demo-email=${demoEmail}">Use demo credentials</button>
+        </p>
+        <p class="login-foot">Single-operator install · sessions expire after 12 idle hours</p>
+    </section>
+</main>
+
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${pageTitle})}">
+    <title th:text="${pageTitle}">Backupbeacon</title>
+</head>
+<body>
+<header th:replace="~{layout :: topbar('jobs')}"></header>
+
+<div class="subbar">
+    <div class="subbar-inner">
+        <a class="subbar-back" href="/jobs"><span aria-hidden="true">←</span> Jobs</a>
+        <span class="subbar-sep" aria-hidden="true">/</span>
+        <span class="subbar-value" th:text="${isEdit} ? 'Edit backup job' : 'New backup job'">New backup job</span>
+        <span class="subbar-spacer"></span>
+        <span class="subbar-meta">fields marked with * are required</span>
+    </div>
+</div>
+
+<main class="canvas" id="main">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${isEdit} ? 'Edit backup job' : 'New backup job'">New backup job</h1>
+            <p class="page-sub">A job is one repository, the freshness window it must meet and the retention
+                policy you expect it to keep.</p>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${hasErrors}" role="alert">
+        Nothing was saved — fix the highlighted fields and submit again.
+    </p>
+
+    <form method="post" th:action="@{${formAction}}" class="form form-job" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}" value="">
+
+        <fieldset class="form-section">
+            <legend>Job</legend>
+
+            <div class="field">
+                <label for="name">Name *</label>
+                <input id="name" name="name" type="text" required maxlength="120" autocomplete="off"
+                       th:value="${form.name}" placeholder="nightly-photos"
+                       th:attr="aria-invalid=${errorName} ? 'true' : null">
+                <p class="field-hint" id="name-hint">How the job appears in the dashboard and job list.</p>
+                <p class="field-error" th:if="${errorName}" th:text="${errorName}">Name is required</p>
+            </div>
+
+            <div class="field">
+                <label for="repository">Repository *</label>
+                <input id="repository" name="repository" type="text" required maxlength="300" autocomplete="off"
+                       th:value="${form.repository}" placeholder="/srv/restic/photos"
+                       th:attr="aria-invalid=${errorRepository} ? 'true' : null">
+                <p class="field-hint" id="repository-hint">restic path (<code>/srv/restic/photos</code>), Borg
+                    repository (<code>borg://backup@nas:22/./vm-images</code>) or remote
+                    (<code>b2:bucket-name</code>). Backupbeacon never opens it.</p>
+                <p class="field-error" th:if="${errorRepository}" th:text="${errorRepository}">Repository is required</p>
+            </div>
+
+            <div class="field">
+                <label for="notes">Notes</label>
+                <textarea id="notes" name="notes" rows="3" maxlength="2000"
+                          th:text="${form.notes}" placeholder="What this repository protects, and who runs it."></textarea>
+                <p class="field-hint">Optional — shown on the job detail page.</p>
+                <p class="field-error" th:if="${errorNotes}" th:text="${errorNotes}">Notes are too long</p>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend>Freshness</legend>
+
+            <div class="field field-inline">
+                <div>
+                    <label for="staleAfterHours">Stale after (hours) *</label>
+                    <input id="staleAfterHours" name="staleAfterHours" type="number" min="1" max="8760" step="1"
+                           required inputmode="numeric" th:value="${form.staleAfterHours}"
+                           th:attr="aria-invalid=${errorStaleAfterHours} ? 'true' : null">
+                </div>
+                <p class="field-hint">Hours allowed between successful runs before the job is flagged stale.
+                    26 fits a nightly job; 168 fits a weekly one.</p>
+                <p class="field-error" th:if="${errorStaleAfterHours}" th:text="${errorStaleAfterHours}">Must be 1–8760</p>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend>Retention policy</legend>
+            <p class="field-hint section-hint">The <code>restic forget</code> / <code>borg prune</code> counts
+                you intend to keep. Backupbeacon compares them with the reported snapshot count.</p>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="keepLast">Keep last</label>
+                    <input id="keepLast" name="keepLast" type="number" min="0" max="3650" step="1" inputmode="numeric"
+                           th:value="${form.keepLast}" th:attr="aria-invalid=${errorKeepLast} ? 'true' : null">
+                    <p class="field-error" th:if="${errorKeepLast}" th:text="${errorKeepLast}">Must be 0–3650</p>
+                </div>
+                <div class="field">
+                    <label for="keepDaily">Keep daily</label>
+                    <input id="keepDaily" name="keepDaily" type="number" min="0" max="3650" step="1" inputmode="numeric"
+                           th:value="${form.keepDaily}" th:attr="aria-invalid=${errorKeepDaily} ? 'true' : null">
+                    <p class="field-error" th:if="${errorKeepDaily}" th:text="${errorKeepDaily}">Must be 0–3650</p>
+                </div>
+                <div class="field">
+                    <label for="keepWeekly">Keep weekly</label>
+                    <input id="keepWeekly" name="keepWeekly" type="number" min="0" max="3650" step="1" inputmode="numeric"
+                           th:value="${form.keepWeekly}" th:attr="aria-invalid=${errorKeepWeekly} ? 'true' : null">
+                    <p class="field-error" th:if="${errorKeepWeekly}" th:text="${errorKeepWeekly}">Must be 0–3650</p>
+                </div>
+                <div class="field">
+                    <label for="keepMonthly">Keep monthly</label>
+                    <input id="keepMonthly" name="keepMonthly" type="number" min="0" max="3650" step="1" inputmode="numeric"
+                           th:value="${form.keepMonthly}" th:attr="aria-invalid=${errorKeepMonthly} ? 'true' : null">
+                    <p class="field-error" th:if="${errorKeepMonthly}" th:text="${errorKeepMonthly}">Must be 0–3650</p>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="snapshotCount">Snapshots currently stored</label>
+                <input id="snapshotCount" name="snapshotCount" type="number" min="0" max="1000000" step="1"
+                       inputmode="numeric" th:value="${form.snapshotCount}"
+                       th:attr="aria-invalid=${errorSnapshotCount} ? 'true' : null">
+                <p class="field-hint">Reported by hand here, or updated automatically by the ingest API.</p>
+                <p class="field-error" th:if="${errorSnapshotCount}" th:text="${errorSnapshotCount}">Must be 0 or more</p>
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" th:text="${isEdit} ? 'Save changes' : 'Create job'">Create job</button>
+            <a class="btn btn-ghost" th:href="@{${cancelAction}}">Cancel</a>
+            <span class="form-note" th:if="${not isEdit}">The API token for this job is shown once after saving.</span>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{layout :: footer}"></footer>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Not found · Backupbeacon')}">
+    <title>Not found · Backupbeacon</title>
+</head>
+<body class="login-body">
+<main class="login-shell" id="main">
+    <section class="login-card">
+        <div class="login-brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3l7.5 4.3v9.4L12 21 4.5 16.7V7.3z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8.4 12.4l2.4 2.4 4.8-4.9" fill="none" stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h1 class="login-title">Nothing here</h1>
+            <p class="login-sub" th:text="${title} ?: 'That page or job does not exist.'">That page or job does not exist.</p>
+        </div>
+        <p class="glyph-list-empty">
+            <span class="glyph" aria-hidden="true">→</span>
+            Check the address, or head back to the dashboard.
+        </p>
+        <a class="btn btn-primary btn-block" href="/">Back to the dashboard</a>
+        <p class="login-foot"><a href="/jobs">All backup jobs</a></p>
+    </section>
+</main>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

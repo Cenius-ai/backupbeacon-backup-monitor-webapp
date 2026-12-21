@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${pageTitle})}">
+    <title th:text="${pageTitle}">Backupbeacon</title>
+</head>
+<body>
+<div class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" href="/">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3l7.5 4.3v9.4L12 21 4.5 16.7V7.3z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8.4 12.4l2.4 2.4 4.8-4.9" fill="none" stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">Backupbeacon</span>
+            <span class="brand-meta">backup monitor</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="nav-link is-active" href="/" aria-current="page">Overview</a>
+            <a class="btn btn-primary btn-sm" href="/login">Sign in</a>
+        </nav>
+    </div>
+</div>
+
+<main class="canvas" id="main">
+    <div class="page-head">
+        <div>
+            <h1>Know your backups are actually working</h1>
+            <p class="page-sub">Backupbeacon watches the restic and Borg repositories you already back up to.
+                One glance tells you which job last succeeded, how big the newest snapshot was, how long it
+                took, and which repository has gone quiet for longer than its window allows.</p>
+        </div>
+        <a class="btn btn-primary" href="/login">Open the dashboard</a>
+    </div>
+
+    <section class="bento" aria-label="What Backupbeacon watches">
+        <article class="bento-cell bento-anchor">
+            <p class="micro-label">Latest state of this install</p>
+            <p class="bento-headline" th:text="|${jobCount} repositories monitored · ${runCount} runs recorded|">5 repositories monitored · 25 runs recorded</p>
+            <ul class="glyph-list">
+                <li><span class="glyph" aria-hidden="true">→</span> Stale warnings from each job's own stale-after window</li>
+                <li><span class="glyph" aria-hidden="true">→</span> Success and failure history, newest run first</li>
+                <li><span class="glyph" aria-hidden="true">→</span> Retention policy versus the snapshots the repository holds</li>
+                <li><span class="glyph" aria-hidden="true">→</span> A token-authenticated ingest endpoint for your backup script</li>
+            </ul>
+            <div class="bento-anchor-foot">
+                <span class="muted">Self-hosted · single operator · no outbound network calls</span>
+                <a href="/login">Sign in <span aria-hidden="true">→</span></a>
+            </div>
+        </article>
+
+        <article class="bento-cell bento-stat">
+            <p class="micro-label">Repositories</p>
+            <p class="stat-value" th:text="${jobCount}">5</p>
+            <p class="stat-foot">monitored jobs</p>
+        </article>
+
+        <article class="bento-cell bento-stat">
+            <p class="micro-label">Runs</p>
+            <p class="stat-value" th:text="${runCount}">25</p>
+            <p class="stat-foot">recorded results</p>
+        </article>
+
+        <article class="bento-cell bento-accent bento-wide">
+            <p class="micro-label">Push results from your script</p>
+            <pre class="code-block">curl -X POST http://localhost:8080/api/ingest/nightly-photos \
+  -H 'Content-Type: application/json' \
+  -H 'X-Api-Token: $BACKUPBEACON_TOKEN' \
+  -d '{"status":"SUCCESS","startedAt":"2026-05-14T03:12:00Z",
+       "durationSeconds":412,"sizeBytes":734003200,"snapshotCount":7}'</pre>
+            <p class="stat-foot">Each job owns one token, shown once and rotatable from the job page.</p>
+        </article>
+    </section>
+
+    <section class="panel" aria-labelledby="start-heading">
+        <div class="panel-head">
+            <h2 id="start-heading">Sign in to the dashboard</h2>
+            <span class="panel-note">single operator install</span>
+        </div>
+        <div class="empty-inline">
+            <p>This instance is protected by one operator credential. The demo credential is printed on the
+                sign-in card — sign in to reach the health dashboard, the job list and the run history.</p>
+            <p class="demo-hint" th:if="${demoEnabled}">
+                <span class="glyph" aria-hidden="true">→</span>
+                Demo: <code th:text="${demoEmail}">cenius@cenius.ai</code> / <code th:text="${demoPassword}">cenius</code>
+            </p>
+        </div>
+        <div class="token-meta">
+            <a class="btn btn-primary" href="/login">Sign in</a>
+            <span class="muted">Ingest API: <code>POST /api/ingest/{slug}</code></span>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{layout :: footer}"></footer>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

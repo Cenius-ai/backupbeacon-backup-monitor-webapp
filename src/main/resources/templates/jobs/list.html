@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${pageTitle})}">
+    <title th:text="${pageTitle}">Backupbeacon</title>
+</head>
+<body>
+<header th:replace="~{layout :: topbar('jobs')}"></header>
+
+<div class="subbar">
+    <div class="subbar-inner">
+        <span class="subbar-label">Monitored jobs</span>
+        <span class="subbar-sep" aria-hidden="true">/</span>
+        <span class="subbar-value" th:text="|${jobCount} repositories|">5 repositories</span>
+        <span class="subbar-spacer"></span>
+        <a class="btn btn-primary btn-sm" href="/jobs/new">New job</a>
+    </div>
+</div>
+
+<main class="canvas" id="main">
+    <div class="page-head">
+        <div>
+            <h1>Backup jobs</h1>
+            <p class="page-sub">Each job is one repository plus the freshness window and retention policy you
+                expect it to honour.</p>
+        </div>
+    </div>
+
+    <section class="empty-card" th:if="${jobCount == 0}">
+        <h2>No backup jobs yet</h2>
+        <p>Add the repository your nightly script writes to, set how many hours may pass before it counts as
+            stale, and Backupbeacon will flag it the moment it goes quiet.</p>
+        <a class="btn btn-primary" href="/jobs/new">Add your first backup job</a>
+    </section>
+
+    <section class="panel" th:unless="${jobCount == 0}" aria-labelledby="jobs-heading">
+        <h2 class="visually-hidden" id="jobs-heading">All backup jobs</h2>
+        <div class="table-wrap">
+            <table class="table table-jobs">
+                <thead>
+                <tr>
+                    <th scope="col">Job</th>
+                    <th scope="col">Repository</th>
+                    <th scope="col" class="num">Stale after</th>
+                    <th scope="col" class="num">Snapshots</th>
+                    <th scope="col">Last run</th>
+                    <th scope="col">Health</th>
+                    <th scope="col" class="actions-col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="job : ${jobs}" th:classappend="${job.cardClass}">
+                    <td data-label="Job">
+                        <a class="job-name" th:href="@{/jobs/{id}(id=${job.id})}" th:text="${job.name}">nightly-photos</a>
+                        <span class="row-meta" th:text="|${job.runCount} runs recorded|">8 runs recorded</span>
+                    </td>
+                    <td data-label="Repository" class="mono cell-repo" th:text="${job.repository}">/srv/restic/photos</td>
+                    <td data-label="Stale after" class="num mono" th:text="${job.staleThresholdLabel}">26 hours</td>
+                    <td data-label="Snapshots" class="num mono" th:text="${job.snapshotCount}">6</td>
+                    <td data-label="Last run">
+                        <span class="badge" th:classappend="${job.lastStatusClass}" th:text="${job.lastStatusLabel}">Success</span>
+                        <span class="row-meta" th:text="${job.lastRunAgo}">4h ago</span>
+                    </td>
+                    <td data-label="Health">
+                        <span class="chip" th:classappend="${job.healthClass}" th:text="${job.healthLabel}">Healthy</span>
+                        <span class="chip chip-warn" th:if="${job.overRetention}">over retention</span>
+                    </td>
+                    <td data-label="Actions">
+                        <div class="actions">
+                        <a class="btn btn-ghost btn-sm" th:href="@{/jobs/{id}(id=${job.id})}">Open</a>
+                        <a class="btn btn-ghost btn-sm" th:href="@{/jobs/{id}/edit(id=${job.id})}">Edit</a>
+                        <form method="post" th:action="@{/jobs/{id}/delete(id=${job.id})}" class="inline-form"
+                              th:attr="data-confirm=|Delete ${job.name} and its ${job.runCount} recorded runs? This cannot be undone.|">
+                            <input type="hidden" name="_csrf" th:value="${csrfToken}" value="">
+                            <button type="submit" class="btn btn-danger-ghost btn-sm">Delete</button>
+                        </form>
+                            </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{layout :: footer}"></footer>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

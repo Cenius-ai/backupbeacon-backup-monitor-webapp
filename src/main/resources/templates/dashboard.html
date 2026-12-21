@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${pageTitle})}">
+    <title th:text="${pageTitle}">Backupbeacon</title>
+</head>
+<body>
+<header th:replace="~{layout :: topbar('dashboard')}"></header>
+
+<div class="subbar">
+    <div class="subbar-inner">
+        <span class="subbar-label">Fleet view</span>
+        <span class="subbar-sep" aria-hidden="true">/</span>
+        <span class="subbar-value" th:text="${dashboard.attentionSummary}">All jobs are healthy</span>
+        <span class="subbar-spacer"></span>
+        <span class="subbar-meta">as of <span th:text="${dashboard.generatedAtLabel}">now</span></span>
+    </div>
+</div>
+
+<main class="canvas" id="main">
+    <div class="page-head">
+        <div>
+            <h1>Backup health</h1>
+            <p class="page-sub">Every monitored repository, its newest run and whether it still fits the
+                stale-after window you set.</p>
+        </div>
+        <a class="btn btn-primary" href="/jobs/new">New backup job</a>
+    </div>
+
+    <section class="empty-card" th:if="${dashboard.empty}">
+        <h2>No backup jobs yet</h2>
+        <p>Backupbeacon watches the repositories you point it at. Add your first job — a restic path or a
+            Borg repository — and it will show up here with its run history.</p>
+        <a class="btn btn-primary" href="/jobs/new">Add your first backup job</a>
+    </section>
+
+    <div th:unless="${dashboard.empty}">
+        <section class="bento" aria-label="Fleet summary">
+            <article class="bento-cell bento-anchor">
+                <p class="micro-label">Needs attention</p>
+                <p class="bento-headline" th:text="${dashboard.attentionSummary}">All jobs are healthy</p>
+                <ul class="glyph-list" th:if="${dashboard.staleJobs > 0 or dashboard.failingJobs > 0}">
+                    <li th:each="card : ${dashboard.jobs}" th:if="${card.stale or card.failing}">
+                        <span class="glyph" aria-hidden="true">→</span>
+                        <a th:href="@{/jobs/{id}(id=${card.id})}" th:text="${card.name}">nightly-photos</a>
+                        <span class="muted"
+                              th:text="${card.failing} ? |last run failed ${card.lastRunAgo}| : |no success for ${card.lastSuccessAgo}|">detail</span>
+                    </li>
+                </ul>
+                <p class="glyph-list-empty" th:if="${dashboard.staleJobs == 0 and dashboard.failingJobs == 0}">
+                    Nothing is stale and nothing is failing. The newest run across the fleet was
+                    <span th:text="${dashboard.lastActivityAgo}">4h ago</span>.
+                </p>
+                <div class="bento-anchor-foot">
+                    <span class="muted">Largest snapshot set</span>
+                    <span class="mono" th:text="${dashboard.largestBackupLabel}">offsite-mirror · 214 GB</span>
+                </div>
+            </article>
+
+            <article class="bento-cell bento-stat">
+                <p class="micro-label">Jobs</p>
+                <p class="stat-value" th:text="${dashboard.totalJobs}">5</p>
+                <p class="stat-foot" th:text="|${dashboard.totalRuns} runs recorded|">25 runs recorded</p>
+            </article>
+
+            <article class="bento-cell bento-stat">
+                <p class="micro-label">Healthy</p>
+                <p class="stat-value stat-ok" th:text="${dashboard.healthyJobs}">2</p>
+                <p class="stat-foot">inside their window</p>
+            </article>
+
+            <article class="bento-cell bento-stat">
+                <p class="micro-label">Stale</p>
+                <p class="stat-value stat-warn" th:text="${dashboard.staleJobs}">2</p>
+                <p class="stat-foot">past stale-after hours</p>
+            </article>
+
+            <article class="bento-cell bento-stat">
+                <p class="micro-label">Failing</p>
+                <p class="stat-value stat-fail" th:text="${dashboard.failingJobs}">1</p>
+                <p class="stat-foot">newest run failed</p>
+            </article>
+
+            <article class="bento-cell bento-accent bento-wide">
+                <p class="micro-label">Latest snapshot size</p>
+                <p class="stat-value" th:text="${dashboard.totalSizeLabel}">264 GB</p>
+                <p class="stat-foot" th:text="|${dashboard.totalSnapshotsLabel} stored across the fleet|">43 snapshots stored across the fleet</p>
+            </article>
+        </section>
+
+        <section class="panel" aria-labelledby="job-health-heading">
+            <div class="panel-head">
+                <h2 id="job-health-heading">Job health</h2>
+                <a class="panel-link" href="/jobs">Manage jobs <span aria-hidden="true">→</span></a>
+            </div>
+            <ul class="health-list">
+                <li class="health-row" th:each="card : ${dashboard.jobs}" th:classappend="${card.cardClass}">
+                    <a class="health-name" th:href="@{/jobs/{id}(id=${card.id})}">
+                        <span th:text="${card.name}">nightly-photos</span>
+                        <span class="health-repo mono" th:text="${card.repository}">/srv/restic/photos</span>
+                    </a>
+                    <div class="health-meter-cell">
+                        <span class="meter" role="presentation">
+                            <span class="meter-fill" th:style="|width: ${card.stalePercent}%|"></span>
+                        </span>
+                        <span class="health-threshold" th:text="|stale after ${card.staleThresholdLabel}|">stale after 26 hours</span>
+                    </div>
+                    <div class="health-metric">
+                        <span class="micro-label">Last success</span>
+                        <span class="mono" th:text="${card.lastSuccessAgo}">4h</span>
+                    </div>
+                    <div class="health-metric">
+                        <span class="micro-label">Last run</span>
+                        <span class="badge" th:classappend="${card.lastStatusClass}" th:text="${card.lastStatusLabel}">Success</span>
+                        <span class="health-ago" th:text="${card.lastRunAgo}">4h ago</span>
+                    </div>
+                    <div class="health-metric">
+                        <span class="micro-label">Snapshots</span>
+                        <span class="mono" th:text="${card.snapshotCount}">6</span>
+                    </div>
+                    <div class="health-flags">
+                        <span class="chip" th:classappend="${card.healthClass}" th:text="${card.healthLabel}">Healthy</span>
+                        <span class="chip chip-warn" th:if="${card.overRetention}">over retention</span>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="activity-heading">
+            <div class="panel-head">
+                <h2 id="activity-heading">Recent activity</h2>
+                <span class="panel-note">newest runs across every job</span>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Started</th>
+                        <th scope="col">Job</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Duration</th>
+                        <th scope="col" class="num">Size</th>
+                        <th scope="col">Message</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="run : ${dashboard.activity}">
+                        <td data-label="Started">
+                            <span class="mono" th:text="${run.startedAgo}">4h ago</span>
+                            <span class="row-meta" th:text="${run.startedAtLabel}">14 May 2026, 03:12 UTC</span>
+                        </td>
+                        <td data-label="Job">
+                            <a th:href="@{/jobs/{id}(id=${run.jobId})}" th:text="${run.jobName}">nightly-photos</a>
+                        </td>
+                        <td data-label="Status">
+                            <span class="badge" th:classappend="${run.statusClass}" th:text="${run.statusLabel}">Success</span>
+                        </td>
+                        <td data-label="Duration" class="num mono" th:text="${run.durationLabel}">6m 52s</td>
+                        <td data-label="Size" class="num mono" th:text="${run.sizeLabel}">41.2 GB</td>
+                        <td data-label="Message" class="cell-message" th:text="${run.hasMessage} ? ${run.message} : '—'">12 new snapshots</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{layout :: footer}"></footer>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>
