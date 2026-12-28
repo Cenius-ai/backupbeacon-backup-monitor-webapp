@@ -43,7 +43,7 @@ See [`INSTALL.md`](INSTALL.md) for full setup and usage instructions.
 
 ## Architecture
 
-No external services required: the entire monitoring dashboard runs from this Full-stack app repo (93 files). Top-level layout: `data/`, `gradle/`, `src/`. Kick off `./install.sh` to pull packages and seed the database, then the app is up. For environment-specific setup, see [`INSTALL.md`](INSTALL.md).
+No external services required: the entire monitoring dashboard runs from this Full-stack app repo (80 files). Top-level layout: `data/`, `gradle/`, `src/`. Kick off `./install.sh` to pull packages and seed the database, then the app is up. For environment-specific setup, see [`INSTALL.md`](INSTALL.md).
 
 ## Usage guide
 
